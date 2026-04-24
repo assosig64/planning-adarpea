@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planning Bénévoles — Bistrot EHPAD · SIG64</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+:root {
+  --navy: #1a2744;
+  --navy-light: #243260;
+  --orange: #e8622a;
+  --orange-light: #f4845a;
+  --cream: #faf8f4;
+  --white: #ffffff;
+  --gray-100: #f4f2ee;
+  --gray-200: #e8e5df;
+  --gray-400: #a09890;
+  --gray-600: #6b6560;
+  --gray-800: #2e2b27;
+  --success: #2d7a4f;
+  --success-bg: #edf7f1;
+  --warning: #b45309;
+  --warning-bg: #fef3c7;
+  --danger: #c0392b;
+  --danger-bg: #fdecea;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --shadow: 0 2px 12px rgba(26,39,68,.08);
+  --shadow-lg: 0 8px 32px rgba(26,39,68,.14);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--cream);
+  color: var(--gray-800);
+  min-height: 100vh;
+}
+
+/* HEADER */
+header {
+  background: var(--navy);
+  color: white;
+  padding: 0 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 16px rgba(0,0,0,.18);
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.logo-mark {
+  width: 36px;
+  height: 36px;
+  background: var(--orange);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'DM Serif Display', serif;
+  font-size: 18px;
+  color: white;
+  flex-shrink: 0;
+}
+.logo-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.logo-text strong { font-size: 14px; font-weight: 600; letter-spacing: .02em; }
+.logo-text span { font-size: 11px; color: rgba(255,255,255,.55); font-weight: 300; }
+
+.header-right { display: flex; align-items: center; gap: 12px; }
+.mode-badge {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 500;
+  display: none;
+}
+.mode-badge.admin { background: var(--orange); color: white; display: inline-block; }
+#header-bev-name {
+  font-size: 13px;
+  color: rgba(255,255,255,.7);
+  display: none;
+}
+
+/* MODAL */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(10,15,30,.55);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000;
+  transition: opacity .2s;
+}
+.modal-overlay.hidden { opacity: 0; pointer-events: none; }
+.modal {
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  width: 100%;
+  max-width: 380px;
+  box-shadow: var(--shadow-lg);
+}
+.modal h2 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--navy);
+  margin-bottom: 6px;
+}
+.modal p { font-size: 14px; color: var(--gray-600); margin-bottom: 1.5rem; line-height: 1.6; }
+.modal-buttons { display: flex; flex-direction: column; gap: 8px; margin-top: 1rem; }
+.btn {
+  padding: 11px 20px;
+  border-radius: var(--radius);
+  border: none;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .15s;
+  text-align: center;
+}
+.btn-primary { background: var(--navy); color: white; }
+.btn-primary:hover { background: var(--navy-light); }
+.btn-secondary { background: var(--gray-100); color: var(--gray-800); }
+.btn-secondary:hover { background: var(--gray-200); }
+.btn-orange { background: var(--orange); color: white; }
+.btn-orange:hover { background: var(--orange-light); }
+.btn-sm { padding: 6px 14px; font-size: 13px; }
+.btn-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #f5c6c2; }
+
+.bev-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+  margin-bottom: 1rem;
+}
+.bev-pick-btn {
+  padding: 10px 12px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius);
+  background: white;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: all .15s;
+  color: var(--gray-800);
+}
+.bev-pick-btn:hover { border-color: var(--orange); color: var(--orange); background: #fdf3ee; }
+
+.input-group { margin-bottom: 1rem; }
+.input-group label { display: block; font-size: 12px; font-weight: 500; color: var(--gray-600); margin-bottom: 6px; letter-spacing: .04em; text-transform: uppercase; }
+.input-group input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  color: var(--gray-800);
+  transition: border-color .15s;
+  background: white;
+}
+.input-group input:focus { outline: none; border-color: var(--navy); }
+.error-msg { font-size: 13px; color: var(--danger); margin-top: 8px; display: none; }
+
+/* MAIN */
+main { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.75rem;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.month-nav button {
+  width: 36px; height: 36px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: 50%;
+  background: white;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--navy);
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.month-nav button:hover { border-color: var(--navy); background: var(--navy); color: white; }
+.month-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--navy);
+  min-width: 200px;
+  text-align: center;
+}
+.top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* STATS */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 1.75rem;
+}
+.stat-card {
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.5rem;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--gray-200);
+}
+.stat-label { font-size: 12px; color: var(--gray-400); font-weight: 500; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 6px; }
+.stat-val { font-family: 'DM Serif Display', serif; font-size: 32px; color: var(--navy); line-height: 1; }
+.stat-sub { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
+
+/* TABLE */
+.table-card {
+  background: white;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--gray-200);
+  overflow: hidden;
+}
+.table-header {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--gray-200);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.table-header h3 { font-size: 15px; font-weight: 600; color: var(--navy); }
+.legend { font-size: 12px; color: var(--gray-400); }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 500px; }
+thead th {
+  padding: 10px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gray-400);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  text-align: center;
+  border-bottom: 1px solid var(--gray-200);
+  background: var(--cream);
+  white-space: nowrap;
+}
+thead th.name-th { text-align: left; padding-left: 1.5rem; min-width: 130px; }
+thead th.mardi { color: #1a5276; }
+thead th.vendredi { color: #6d3a2a; }
+
+tbody tr { transition: background .1s; }
+tbody tr:hover { background: var(--cream); }
+tbody tr:not(:last-child) td { border-bottom: 1px solid var(--gray-200); }
+
+td { padding: 8px; text-align: center; }
+td.name-td {
+  text-align: left;
+  padding-left: 1.5rem;
+  font-size: 14px;
+  color: var(--gray-800);
+  font-weight: 400;
+}
+td.name-td .me-tag {
+  display: inline-block;
+  font-size: 10px;
+  background: var(--orange);
+  color: white;
+  border-radius: 4px;
+  padding: 1px 6px;
+  margin-left: 6px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+td.count-td {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+  background: var(--cream);
+  border-left: 1px solid var(--gray-200);
+}
+
+.cell-btn {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: 1.5px solid var(--gray-200);
+  background: white;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto;
+  cursor: pointer;
+  transition: all .15s;
+  font-size: 15px;
+}
+.cell-btn:hover:not(.locked) { border-color: var(--orange); background: #fdf3ee; }
+.cell-btn.checked { background: var(--success-bg); border-color: #7ecfa0; }
+.cell-btn.checked::after { content: '✓'; color: var(--success); font-weight: 700; font-size: 14px; }
+.cell-btn.locked { background: var(--gray-100); border-color: var(--gray-200); cursor: default; opacity: .5; }
+
+tfoot td { padding: 10px 8px; text-align: center; background: var(--cream); border-top: 2px solid var(--gray-200); font-size: 13px; font-weight: 600; }
+tfoot td.name-td { text-align: left; padding-left: 1.5rem; color: var(--gray-600); }
+.count-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.count-pill.ok { background: var(--success-bg); color: var(--success); }
+.count-pill.warn { background: var(--warning-bg); color: var(--warning); }
+.count-pill.danger { background: var(--danger-bg); color: var(--danger); }
+
+/* TOAST */
+.toast {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  background: var(--navy);
+  color: white;
+  padding: 12px 20px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: var(--shadow-lg);
+  z-index: 2000;
+  transform: translateY(80px);
+  opacity: 0;
+  transition: all .3s;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.success { background: var(--success); }
+.toast.warning { background: var(--warning); }
+
+/* ADMIN PANEL */
+.admin-panel {
+  background: white;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--gray-200);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  display: none;
+}
+.admin-panel.visible { display: block; }
+.admin-panel h3 { font-size: 15px; font-weight: 600; color: var(--navy); margin-bottom: 1rem; }
+.bev-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem; }
+.bev-chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 12px;
+  background: var(--cream);
+  border: 1px solid var(--gray-200);
+  border-radius: 20px;
+  font-size: 13px;
+  color: var(--gray-800);
+}
+.bev-chip .del {
+  color: var(--gray-400);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  transition: color .1s;
+}
+.bev-chip .del:hover { color: var(--danger); }
+.add-bev-row { display: flex; gap: 8px; }
+.add-bev-row input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+}
+.add-bev-row input:focus { outline: none; border-color: var(--navy); }
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+  main { padding: 1rem 1rem 3rem; }
+  .month-title { font-size: 18px; min-width: 140px; }
+  .stat-val { font-size: 26px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-mark">S</div>
+    <div class="logo-text">
+      <strong>SIG64 — Bistrot EHPAD</strong>
+      <span>Planning des bénévoles</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <span id="header-bev-name"></span>
+    <span class="mode-badge admin" id="admin-badge">Admin</span>
+  </div>
+</header>
+
+<!-- MODAL CHOIX -->
+<div class="modal-overlay" id="modal-choice">
+  <div class="modal">
+    <h2>Bonjour !</h2>
+    <p>Sélectionnez votre nom pour accéder à votre planning, ou connectez-vous en tant qu'administrateur.</p>
+    <div class="bev-grid" id="bev-choice-grid"></div>
+    <button class="btn btn-secondary" style="width:100%" onclick="openAdminLogin()">Accès responsable →</button>
+  </div>
+</div>
+
+<!-- MODAL ADMIN LOGIN -->
+<div class="modal-overlay hidden" id="modal-admin-login">
+  <div class="modal">
+    <h2>Accès responsable</h2>
+    <p>Entrez le mot de passe pour accéder à la vue d'administration.</p>
+    <div class="input-group">
+      <label>Mot de passe</label>
+      <input type="password" id="pwd-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkPwd()" />
+    </div>
+    <div class="error-msg" id="pwd-error">Mot de passe incorrect.</div>
+    <div class="modal-buttons">
+      <button class="btn btn-primary" onclick="checkPwd()">Se connecter</button>
+      <button class="btn btn-secondary" onclick="backToChoice()">Retour</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<main id="main-app" style="display:none">
+
+  <div class="top-bar">
+    <div class="month-nav">
+      <button onclick="changeMonth(-1)">◀</button>
+      <div class="month-title" id="month-title"></div>
+      <button onclick="changeMonth(1)">▶</button>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-secondary btn-sm" onclick="switchUser()">Changer d'utilisateur</button>
+      <button class="btn btn-orange btn-sm admin-only" onclick="exportCSV()">Exporter CSV</button>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-row" id="stats-row"></div>
+
+  <!-- ADMIN PANEL -->
+  <div class="admin-panel admin-only" id="admin-panel">
+    <h3>Gérer les bénévoles</h3>
+    <div class="bev-chips" id="bev-chips"></div>
+    <div class="add-bev-row">
+      <input type="text" id="new-bev-input" placeholder="Prénom Nom..." onkeydown="if(event.key==='Enter')addBenevole()" />
+      <button class="btn btn-primary btn-sm" onclick="addBenevole()">Ajouter</button>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-card">
+    <div class="table-header">
+      <h3>Présences — <span id="table-month-label"></span></h3>
+      <span class="legend">✓ présent · case vide = non inscrit</span>
+    </div>
+    <div class="table-wrap">
+      <table id="planning-table"></table>
+    </div>
+  </div>
+</main>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── CONFIG ─────────────────────────────────────────────────────────────────
+const ADMIN_PWD = 'ARCFiAH3FFPu!zu7Xm$2';
+const ADMIN_EMAIL = 'superad@sig64.fr';
+const EMAILJS_SERVICE = 'YOUR_SERVICE_ID';   // À configurer (voir guide)
+const EMAILJS_TEMPLATE = 'YOUR_TEMPLATE_ID'; // À configurer (voir guide)
+const EMAILJS_PUBLIC = 'YOUR_PUBLIC_KEY';    // À configurer (voir guide)
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'sig64_v3';
+let state = {
+  benevoles: ['Marie Dupont','Jean Martin','Sylvie Bernard','Paul Leblanc',
+              'Hélène Morin','Jacques Petit','Nathalie Simon','Didier Thomas',
+              'Isabelle Garnier','Luc Fontaine'],
+  planning: {}
+};
+let currentUser = null;
+let isAdmin = false;
+let currentMonth = new Date().getMonth();
+let currentYear = new Date().getFullYear();
+
+// ─── PERSISTENCE ─────────────────────────────────────────────────────────────
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+function load() {
+  try {
+    const d = localStorage.getItem(STORAGE_KEY);
+    if (d) {
+      const p = JSON.parse(d);
+      if (p.benevoles) state.benevoles = p.benevoles;
+      if (p.planning) state.planning = p.planning;
+    }
+  } catch(e) {}
+}
+
+// ─── SLOTS ───────────────────────────────────────────────────────────────────
+function getSlots(month, year) {
+  const slots = [];
+  const d = new Date(year, month, 1);
+  while (d.getMonth() === month) {
+    const dow = d.getDay();
+    if (dow === 2 || dow === 5) slots.push(new Date(d));
+    d.setDate(d.getDate() + 1);
+  }
+  return slots;
+}
+function slotKey(date) { return date.toISOString().slice(0,10); }
+function bevKey(bev, date) { return bev + '|' + slotKey(date); }
+
+// ─── MODALS ──────────────────────────────────────────────────────────────────
+function showModal(id) {
+  document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+function hideModals() {
+  document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden'));
+}
+
+function renderChoiceGrid() {
+  const grid = document.getElementById('bev-choice-grid');
+  grid.innerHTML = '';
+  state.benevoles.forEach(b => {
+    const btn = document.createElement('button');
+    btn.className = 'bev-pick-btn';
+    btn.textContent = b;
+    btn.onclick = () => selectBenevole(b);
+    grid.appendChild(btn);
+  });
+}
+
+function selectBenevole(name) {
+  currentUser = name;
+  isAdmin = false;
+  hideModals();
+  document.getElementById('main-app').style.display = 'block';
+  document.getElementById('header-bev-name').textContent = name;
+  document.getElementById('header-bev-name').style.display = 'inline';
+  document.getElementById('admin-badge').style.display = 'none';
+  document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+  renderAll();
+}
+
+function openAdminLogin() {
+  document.getElementById('pwd-input').value = '';
+  document.getElementById('pwd-error').style.display = 'none';
+  showModal('modal-admin-login');
+  setTimeout(() => document.getElementById('pwd-input').focus(), 100);
+}
+
+function checkPwd() {
+  const val = document.getElementById('pwd-input').value;
+  if (val === ADMIN_PWD) {
+    currentUser = 'admin';
+    isAdmin = true;
+    hideModals();
+    document.getElementById('main-app').style.display = 'block';
+    document.getElementById('header-bev-name').style.display = 'none';
+    document.getElementById('admin-badge').style.display = 'inline-block';
+    document.querySelectorAll('.admin-only').forEach(el => el.style.display = '');
+    document.getElementById('admin-panel').classList.add('visible');
+    renderAll();
+  } else {
+    document.getElementById('pwd-error').style.display = 'block';
+    document.getElementById('pwd-input').focus();
+  }
+}
+
+function backToChoice() {
+  showModal('modal-choice');
+}
+
+function switchUser() {
+  currentUser = null;
+  isAdmin = false;
+  document.getElementById('main-app').style.display = 'none';
+  renderChoiceGrid();
+  showModal('modal-choice');
+}
+
+// ─── BÉNÉVOLES ────────────────────────────────────────────────────────────────
+function addBenevole() {
+  const inp = document.getElementById('new-bev-input');
+  const name = inp.value.trim();
+  if (name && !state.benevoles.includes(name)) {
+    state.benevoles.push(name);
+    save();
+    renderAll();
+    renderChoiceGrid();
+    showToast(name + ' ajouté(e).');
+  }
+  inp.value = '';
+}
+
+function removeBenevole(name) {
+  if (!confirm('Supprimer ' + name + ' ? Ses présences seront effacées.')) return;
+  state.benevoles = state.benevoles.filter(b => b !== name);
+  Object.keys(state.planning).forEach(k => { if (k.startsWith(name + '|')) delete state.planning[k]; });
+  save();
+  renderAll();
+  renderChoiceGrid();
+  showToast(name + ' supprimé(e).', 'warning');
+}
+
+function renderBevChips() {
+  const c = document.getElementById('bev-chips');
+  c.innerHTML = '';
+  state.benevoles.forEach(b => {
+    const chip = document.createElement('div');
+    chip.className = 'bev-chip';
+    chip.innerHTML = `<span>${b}</span><span class="del" onclick="removeBenevole('${b.replace(/'/g,"\\'")}')">✕</span>`;
+    c.appendChild(chip);
+  });
+}
+
+// ─── TOGGLE ───────────────────────────────────────────────────────────────────
+function toggle(bev, dateStr) {
+  const date = new Date(dateStr + 'T00:00:00');
+  const k = bevKey(bev, date);
+  const wasChecked = !!state.planning[k];
+  state.planning[k] = !wasChecked;
+  save();
+  renderTable();
+  renderStats();
+  if (!wasChecked) sendNotification(bev, date);
+}
+
+// ─── EMAIL ────────────────────────────────────────────────────────────────────
+function sendNotification(bev, date) {
+  if (EMAILJS_SERVICE === 'YOUR_SERVICE_ID') return;
+  const days = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+  const months = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+  const label = days[date.getDay()] + ' ' + date.getDate() + ' ' + months[date.getMonth()] + ' ' + date.getFullYear();
+  emailjs.init(EMAILJS_PUBLIC);
+  emailjs.send(EMAILJS_SERVICE, EMAILJS_TEMPLATE, {
+    to_email: ADMIN_EMAIL,
+    benevole: bev,
+    creneau: label,
+    message: bev + ' vient de s\'inscrire pour le ' + label + '.'
+  }).catch(() => {});
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+const MONTHS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+const DAYS_SHORT = ['Di','Lu','Ma','Me','Je','Ve','Sa'];
+
+function renderAll() {
+  const label = MONTHS[currentMonth] + ' ' + currentYear;
+  document.getElementById('month-title').textContent = label;
+  document.getElementById('table-month-label').textContent = label;
+  renderStats();
+  renderTable();
+  if (isAdmin) renderBevChips();
+}
+
+function renderStats() {
+  const slots = getSlots(currentMonth, currentYear);
+  let totalPresences = 0, maxSlot = 0;
+  let myCount = 0;
+  slots.forEach(s => {
+    let c = 0;
+    state.benevoles.forEach(b => { if (state.planning[bevKey(b, s)]) c++; });
+    if (c > maxSlot) maxSlot = c;
+    totalPresences += c;
+    if (currentUser && !isAdmin && state.planning[bevKey(currentUser, s)]) myCount++;
+  });
+  const avg = slots.length > 0 ? Math.round(totalPresences / slots.length) : 0;
+  const statsEl = document.getElementById('stats-row');
+  let html = `
+    <div class="stat-card">
+      <div class="stat-label">Créneaux ce mois</div>
+      <div class="stat-val">${slots.length}</div>
+      <div class="stat-sub">${slots.filter(s=>s.getDay()===2).length} mardis · ${slots.filter(s=>s.getDay()===5).length} vendredis</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Bénévoles</div>
+      <div class="stat-val">${state.benevoles.length}</div>
+      <div class="stat-sub">inscrits</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Moy. par créneau</div>
+      <div class="stat-val">${avg}</div>
+      <div class="stat-sub">bénévoles présents</div>
+    </div>`;
+  if (!isAdmin && currentUser) {
+    html += `
+    <div class="stat-card">
+      <div class="stat-label">Mes présences</div>
+      <div class="stat-val">${myCount}</div>
+      <div class="stat-sub">ce mois-ci</div>
+    </div>`;
+  } else {
+    html += `
+    <div class="stat-card">
+      <div class="stat-label">Max en un jour</div>
+      <div class="stat-val">${maxSlot}</div>
+      <div class="stat-sub">bénévoles</div>
+    </div>`;
+  }
+  statsEl.innerHTML = html;
+}
+
+function renderTable() {
+  const slots = getSlots(currentMonth, currentYear);
+  const tbl = document.getElementById('planning-table');
+
+  let html = '<thead><tr><th class="name-th">Bénévole</th>';
+  slots.forEach(s => {
+    const isMardi = s.getDay() === 2;
+    html += `<th class="${isMardi?'mardi':'vendredi'}">${DAYS_SHORT[s.getDay()]}<br><span style="font-size:13px;font-weight:700">${s.getDate()}</span></th>`;
+  });
+  html += '<th>Total</th></tr></thead><tbody>';
+
+  state.benevoles.forEach(b => {
+    const isMe = b === currentUser && !isAdmin;
+    html += `<tr><td class="name-td">${b}${isMe ? '<span class="me-tag">vous</span>' : ''}</td>`;
+    let cnt = 0;
+    slots.forEach(s => {
+      const k = bevKey(b, s);
+      const checked = !!state.planning[k];
+      if (checked) cnt++;
+      const canToggle = isMe || isAdmin;
+      if (canToggle) {
+        html += `<td><div class="cell-btn${checked?' checked':''}" onclick="toggle('${b.replace(/'/g,"\\'")}','${slotKey(s)}')"></div></td>`;
+      } else {
+        html += `<td><div class="cell-btn${checked?' checked':' locked'}"></div></td>`;
+      }
+    });
+    html += `<td class="count-td">${cnt}</td></tr>`;
+  });
+
+  html += '</tbody><tfoot><tr><td class="name-td">Présences</td>';
+  let grand = 0;
+  slots.forEach(s => {
+    let c = 0;
+    state.benevoles.forEach(b => { if (state.planning[bevKey(b, s)]) c++; });
+    grand += c;
+    const cls = c === 0 ? 'danger' : c < 3 ? 'warn' : 'ok';
+    html += `<td><span class="count-pill ${cls}">${c}</span></td>`;
+  });
+  html += `<td class="count-td">${grand}</td></tr></tfoot>`;
+  tbl.innerHTML = html;
+}
+
+// ─── MONTH NAV ────────────────────────────────────────────────────────────────
+function changeMonth(d) {
+  currentMonth += d;
+  if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+  if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+  renderAll();
+}
+
+// ─── EXPORT CSV ───────────────────────────────────────────────────────────────
+function exportCSV() {
+  const slots = getSlots(currentMonth, currentYear);
+  const months = ['jan','fév','mar','avr','mai','jun','jul','aoû','sep','oct','nov','déc'];
+  const days = ['Di','Lu','Ma','Me','Je','Ve','Sa'];
+  let csv = 'Bénévole,' + slots.map(s => days[s.getDay()]+' '+s.getDate()+' '+months[s.getMonth()]).join(',') + ',Total\n';
+  state.benevoles.forEach(b => {
+    let cnt = 0;
+    const row = [b];
+    slots.forEach(s => {
+      const v = state.planning[bevKey(b, s)] ? '1' : '0';
+      if (v === '1') cnt++;
+      row.push(v);
+    });
+    row.push(cnt);
+    csv += row.join(',') + '\n';
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'planning-sig64-' + MONTHS[currentMonth].toLowerCase() + '-' + currentYear + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = 'toast'; }, 3000);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+load();
+renderChoiceGrid();
+showModal('modal-choice');
+
+window.changeMonth = changeMonth;
+window.toggle = toggle;
+window.addBenevole = addBenevole;
+window.removeBenevole = removeBenevole;
+window.selectBenevole = selectBenevole;
+window.openAdminLogin = openAdminLogin;
+window.checkPwd = checkPwd;
+window.backToChoice = backToChoice;
+window.switchUser = switchUser;
+window.exportCSV = exportCSV;
+</script>
+</body>
+</html>
